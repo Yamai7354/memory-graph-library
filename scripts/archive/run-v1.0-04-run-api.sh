@@ -1,0 +1,1 @@
+mgl serve-api --reload

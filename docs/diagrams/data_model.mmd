@@ -1,0 +1,12 @@
+graph LR
+    A[Agent] -->|GENERATED| SE[SourceEvent]
+    SE -->|YIELDED| M[Memory]
+    M -->|MENTIONS| C[Concept]
+    M -->|RELATED_TO| M2[Memory]
+    M -->|SUPERCEDES| M3[Memory]
+    M -->|DERIVED_FROM| M4[Memory]
+    M -->|SUPPORTS| M5[Memory]
+    M -->|CONTRADICTS| M6[Memory]
+    M -->|BLOCKS| M7[Memory]
+    M -->|FOR_AGENT| A
+    T[Task] -->|TRACKS| M

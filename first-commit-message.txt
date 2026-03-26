@@ -1,0 +1,1 @@
+feat: add memory graph library starter pack with modular schemas, seeds, queries, and diagrams

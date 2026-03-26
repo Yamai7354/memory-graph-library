@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Memory Graph Library Dashboard</title>
+  <link rel="stylesheet" href="/static/dashboard.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Memory Graph Library Dashboard</h1>
+
+    <section class="cards">
+      <div class="card">
+        <h2>Nodes</h2>
+        <p>{{ metrics.node_count }}</p>
+      </div>
+      <div class="card">
+        <h2>Relationships</h2>
+        <p>{{ metrics.relationship_count }}</p>
+      </div>
+      <div class="card">
+        <h2>Pending Review</h2>
+        <p>{{ metrics.pending_review_count }}</p>
+      </div>
+      <div class="card">
+        <h2>Open Alerts</h2>
+        <p>{{ metrics.open_alert_count }}</p>
+      </div>
+      <div class="card">
+        <h2>Enabled Jobs</h2>
+        <p>{{ metrics.enabled_automation_job_count }}</p>
+      </div>
+      <div class="card">
+        <h2>Scheduler</h2>
+        <p>{% if scheduler.running %}running{% else %}stopped{% endif %}</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Candidate Status</h2>
+      <table>
+        <thead>
+          <tr><th>Status</th><th>Count</th></tr>
+        </thead>
+        <tbody>
+          {% for item in metrics.candidate_status_counts %}
+          <tr>
+            <td>{{ item.status }}</td>
+            <td>{{ item.count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Namespaces</h2>
+      <table>
+        <thead>
+          <tr><th>Namespace</th><th>Count</th></tr>
+        </thead>
+        <tbody>
+          {% for item in metrics.namespace_counts %}
+          <tr>
+            <td>{{ item.namespace }}</td>
+            <td>{{ item.count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Indexes</h2>
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Type</th><th>State</th><th>Population %</th></tr>
+        </thead>
+        <tbody>
+          {% for item in metrics.indexes %}
+          <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.type }}</td>
+            <td>{{ item.state }}</td>
+            <td>{{ item.populationPercent }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,3 @@
+include README.md
+recursive-include src/ui/templates *.html
+recursive-include src/ui/static *.css

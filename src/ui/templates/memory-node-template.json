@@ -1,0 +1,14 @@
+{
+  "id": "memory_001",
+  "label": "MemoryBlock",
+  "block_type": "persona",
+  "content": "Helpful coordinator agent",
+  "summary": "Coordinator persona block",
+  "importance": 0.95,
+  "recency_score": 0.5,
+  "relevance_score": 0.5,
+  "confidence_score": 0.9,
+  "created_at": "2026-03-25T00:00:00Z",
+  "updated_at": "2026-03-25T00:00:00Z",
+  "source": "manual"
+}

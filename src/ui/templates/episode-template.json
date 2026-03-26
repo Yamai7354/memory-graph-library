@@ -1,0 +1,32 @@
+{
+  "session": {
+    "id": "session_001",
+    "timestamp": "2026-03-25T00:00:00Z"
+  },
+  "episode": {
+    "id": "episode_001",
+    "summary": "User requested a reusable memory graph repo starter pack",
+    "timestamp": "2026-03-25T00:00:00Z",
+    "importance": 0.85,
+    "recency_score": 0.9,
+    "relevance_score": 0.9
+  },
+  "event": {
+    "id": "event_001",
+    "type": "request",
+    "summary": "Create file-by-file contents for repo"
+  },
+  "decision": {
+    "id": "decision_001",
+    "summary": "Use modular graph architecture"
+  },
+  "output": {
+    "id": "output_001",
+    "summary": "Starter pack generated"
+  },
+  "outcome": {
+    "id": "outcome_001",
+    "status": "success",
+    "summary": "Repo contents created"
+  }
+}
