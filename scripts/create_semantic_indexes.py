@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from src.db import neo4j_client
-from src.embedding_service import EMBEDDING_DIMENSION
+from src.embedding_service import get_embedding_dimension
+
+
+EMBEDDING_DIMENSION = get_embedding_dimension()
 
 
 STATEMENTS = [
@@ -55,6 +58,7 @@ STATEMENTS = [
 
 def main() -> None:
     neo4j_client.verify_connectivity()
+    print(f"[index] using embedding dimension={EMBEDDING_DIMENSION}")
     with neo4j_client.session() as session:
         for stmt in STATEMENTS:
             session.run(stmt).consume()

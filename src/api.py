@@ -72,6 +72,39 @@ tags_metadata = [
     {"name": "bundles", "description": "Portable export/import bundles for namespace and project data."},
 ]
 
+FEATURE_HIGHLIGHTS = [
+    {
+        "title": "Hybrid retrieval",
+        "body": "Blend semantic vectors, keyword recall, and graph structure to rank memory with more control than a plain vector store.",
+    },
+    {
+        "title": "Scoped memory",
+        "body": "Isolate memory by namespace and project so multi-agent systems can share the right context without contaminating adjacent work.",
+    },
+    {
+        "title": "Operational hygiene",
+        "body": "Run decay, retention, duplicate cleanup, alerting, and scheduled maintenance before your memory graph turns into a junk drawer.",
+    },
+    {
+        "title": "Explainability",
+        "body": "Inspect retrieval traces and promotion decisions so you can debug why a memory was surfaced or persisted.",
+    },
+]
+
+USE_CASES = [
+    "Coding agents that need durable repo and user context",
+    "Chat assistants that should remember preferences without bloating prompts",
+    "Multi-agent orchestrators coordinating tasks, tools, and outcomes",
+    "Internal copilots that need governed long-term memory instead of ad hoc notes",
+]
+
+QUICKSTART_STEPS = [
+    "Create a local environment and install the package with `pip install -e .[dev]`.",
+    "Copy `.env.example` to `.env` and adjust Neo4j or embeddings settings if needed.",
+    "Start Neo4j with `docker compose up -d neo4j` and then run `mgl load-graph`.",
+    "Launch the API with `uvicorn src.api:app --host 0.0.0.0 --port 8000 --reload`.",
+]
+
 
 from src.bootstrap_service import full_bootstrap
 
@@ -99,6 +132,19 @@ app = FastAPI(
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+@app.get("/", response_class=HTMLResponse, tags=["system"], summary="Product overview")
+def home(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="home.html",
+        context={
+            "features": FEATURE_HIGHLIGHTS,
+            "use_cases": USE_CASES,
+            "quickstart_steps": QUICKSTART_STEPS,
+        },
+    )
 
 
 @app.get("/health", tags=["system"], summary="Service health check")
@@ -484,3 +530,52 @@ def retrieve(
         limit=limit,
     )
     return RetrievalResponse(trace_id=trace_id, results=results)
+
+
+@app.get("/session/history", tags=["memory"], summary="Get recent session history")
+def session_history(
+    namespace: str = Query(default=settings.default_namespace),
+    session_id: str = Query(..., description="Conversation/session id"),
+    project_id: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=200),
+) -> dict:
+    """
+    Returns the most recent Event nodes for a given Session (conversation_id).
+    This is used to hydrate short-term context after restarts.
+    """
+    with neo4j_client.session() as neo_session:
+        rows = neo_session.run(
+            """
+            MATCH (s:Session {namespace: $namespace, id: $session_id})-[:PART_OF]->(e:Episode)
+            WHERE
+              $project_id IS NULL
+              OR e.project_id = $project_id
+            OPTIONAL MATCH (e)-[:CONTAINS_EVENT]->(ev:Event)
+            WITH ev, e
+            ORDER BY ev.timestamp DESC
+            LIMIT $limit
+            RETURN ev.type AS role, ev.summary AS content, e.id AS episode_id
+            """,
+            namespace=namespace,
+            session_id=session_id,
+            project_id=project_id,
+            limit=limit,
+        )
+        items = []
+        for row in rows:
+            if row.get("role") is None:
+                continue
+            items.append(
+                {
+                    "role": row["role"],
+                    "content": (row["content"] or "").strip(),
+                    "episode_id": row["episode_id"],
+                }
+            )
+    return {
+        "namespace": namespace,
+        "session_id": session_id,
+        "project_id": project_id,
+        "limit": limit,
+        "items": items,
+    }

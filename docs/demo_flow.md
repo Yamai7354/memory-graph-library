@@ -1,72 +1,55 @@
 # Demo Flow
 
-Step-by-step walkthrough for the memory graph prototype demo.
+This is the cleanest story to show someone why the app matters in under ten minutes.
 
-## Prerequisites
+## 1. Start infrastructure
 
-- Docker running
-- Python 3.10+ with `neo4j` package installed
-- Repository cloned
-
-## Steps
-
-### 1. Boot the stack
 ```bash
-make up
+docker compose up -d neo4j
 ```
-Starts Neo4j 5.x Community with APOC plugin. Waits until Neo4j is responsive.
 
-### 2. Apply schema
+Wait until Neo4j is reachable on `bolt://localhost:7687`.
+
+## 2. Load schema and seeds
+
 ```bash
-make schema
+mgl load-graph
 ```
-Creates uniqueness constraints on all node IDs and indexes (composite, fulltext).
 
-### 3. Import sample data
+This applies the graph schema and any repo seed data.
+
+## 3. Run the API
+
 ```bash
-make import
+uvicorn src.api:app --host 0.0.0.0 --port 8000 --reload
 ```
-This runs two sub-steps:
-1. **Normalize**: `jsonl_to_csv.py` reads `sample_data/logs.jsonl` and produces 5 CSVs
-2. **Import**: `import.cypher` MERGE-loads all CSVs into the graph
 
-Expected output:
-- 3 Agents
-- 20 SourceEvents
-- 20 Memories
-- 30+ Concepts
-- 60+ MENTIONS relationships
+Open:
 
-### 4. Run the demo
-```bash
-make demo
-```
-Executes 5 queries:
-1. **Fulltext relevance** — searches for "ETL pipeline" scoped to agents
-2. **Concept pivot** — finds all memories mentioning "neo4j"
-3. **Timeline** — planner-alpha's memories on 2026-03-20
-4. **Agent subgraph** — worker-gamma's day view with concepts
-5. **Graph statistics** — node/relationship counts
+- `http://localhost:8000/` for the product overview
+- `http://localhost:8000/docs` for Swagger
+- `http://localhost:8000/dashboard` for operator metrics
 
-### 5. Explore in Neo4j Browser
-```
-open http://localhost:7474
-```
-Try:
-```cypher
-CALL db.schema.visualization()
-```
-to see the visual schema.
+## 4. Show the core memory loop
 
-### 6. Run tests
-```bash
-make test
-```
-- `test_import_idempotent` — verifies double-import produces same counts
-- `test_query_smoke` — verifies all queries return results
+1. Create or verify a namespace with `POST /namespaces`.
+2. Ingest a chat episode with `POST /ingest/chat`.
+3. Run consolidation with `POST /pipeline/episode` or `POST /reflect/{episode_id}` then `POST /promote`.
+4. Retrieve with `GET /retrieve`.
+5. Open the explainability endpoints to show why a memory was surfaced or promoted.
 
-### 7. Clean up
-```bash
-make reset   # stops Neo4j + deletes data volumes
-make clean   # removes generated CSVs
-```
+## 5. Show operator controls
+
+- `GET /metrics`
+- `POST /maintenance/run`
+- `GET /automation/jobs`
+- `GET /alerts`
+- `GET /bundle/export`
+
+This helps reposition the app from "graph experiment" to "operable memory infrastructure."
+
+## 6. Close with the value proposition
+
+Use this script:
+
+> This isn’t just storing notes in Neo4j. It’s a reusable memory layer for agents that need scoped recall, lifecycle governance, and operator visibility.

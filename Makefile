@@ -1,50 +1,42 @@
-# ============================================================
-# Multi-Agent Memory Graph — Makefile
-# ============================================================
+.PHONY: help up down logs bootstrap load-graph serve test export-bundle import-bundle maintenance
 
-.PHONY: up down reset normalize import schema test demo clean help
+PYTHON ?= python
+HOST ?= 0.0.0.0
+PORT ?= 8000
+NAMESPACE ?= global
+PROJECT_ID ?= project_memory_graph_library
+OUTPUT ?= ./exports/mgl-bundle.json
+INPUT ?= ./exports/mgl-bundle.json
 
-PYTHON    ?= python3
-NEO4J_URI ?= bolt://localhost:7687
-PROJECT   := $(shell pwd)
-BUILD_DIR := build
+help: ## Show available commands
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
-help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+up: ## Start Neo4j and API with Docker Compose
+	docker compose up --build -d
 
-up: ## Start Neo4j via Docker Compose
-	docker compose -f docker/docker-compose.yml up -d
-	@echo "⏳ Waiting for Neo4j at http://localhost:7474 ..."
-	@until docker exec memory-graph-neo4j cypher-shell "RETURN 1" 2>/dev/null; do sleep 2; done
-	@echo "✅ Neo4j is ready"
+down: ## Stop the Docker Compose stack
+	docker compose down
 
-down: ## Stop Neo4j
-	docker compose -f docker/docker-compose.yml down
+logs: ## Tail Docker Compose logs
+	docker compose logs -f --tail=200
 
-reset: ## Stop Neo4j + delete all volumes (DESTRUCTIVE)
-	docker compose -f docker/docker-compose.yml down -v
+bootstrap: ## Verify Neo4j connectivity
+	$(PYTHON) -m src.cli bootstrap
 
-normalize: ## Normalize JSONL → CSVs into build/
-	@mkdir -p $(BUILD_DIR)
-	$(PYTHON) src/etl/jsonl_to_csv.py sample_data/logs_v2.jsonl $(BUILD_DIR)
+load-graph: ## Load schema and seed files into Neo4j
+	$(PYTHON) -m src.cli load-graph
 
-schema: ## Apply constraints and indexes
-	@echo "Applying constraints..."
-	@cat src/graph/constraints.cypher | docker exec -i memory-graph-neo4j cypher-shell
-	@echo "Applying indexes..."
-	@cat src/graph/indexes.cypher | docker exec -i memory-graph-neo4j cypher-shell
-	@echo "✅ Schema applied"
+serve: ## Run the FastAPI service locally
+	$(PYTHON) -m uvicorn src.api:app --host $(HOST) --port $(PORT) --reload
 
-import: normalize ## Normalize + import into Neo4j (CSVs are mounted)
-	@cat src/etl/import.cypher | docker exec -i memory-graph-neo4j cypher-shell
-	@echo "✅ Data imported"
+test: ## Run the pytest suite
+	$(PYTHON) -m pytest -q
 
-test: ## Run pytest suite (requires Neo4j running + data imported)
-	$(PYTHON) -m pytest tests/ -v -m integration
+export-bundle: ## Export a namespace or project bundle
+	$(PYTHON) -m src.cli export-bundle --namespace $(NAMESPACE) --project-id $(PROJECT_ID) --output $(OUTPUT)
 
-demo: ## Run the end-to-end demo script
-	$(PYTHON) src/demo/demo.py --neo4j-uri $(NEO4J_URI)
+import-bundle: ## Import a bundle file
+	$(PYTHON) -m src.cli import-bundle --input $(INPUT)
 
-clean: ## Remove generated CSVs
-	rm -rf $(BUILD_DIR)
+maintenance: ## Run hygiene maintenance
+	$(PYTHON) -m src.cli maintenance --namespace $(NAMESPACE) --project-id $(PROJECT_ID)

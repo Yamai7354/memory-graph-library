@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Memory Graph Library</title>
+  <link rel="stylesheet" href="/static/dashboard.css" />
+</head>
+<body class="home-body">
+  <main class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Graph-native memory for AI systems</p>
+        <h1>Ship agents that remember more than the last few messages.</h1>
+        <p class="hero-text">
+          Memory Graph Library gives you a reusable memory layer for agents that need durable context,
+          scoped retrieval, and operational discipline without inventing the architecture from scratch.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="/docs">Explore API docs</a>
+          <a class="button button-secondary" href="/dashboard">Open dashboard</a>
+        </div>
+      </div>
+      <div class="hero-panel">
+        <p class="panel-label">Why this is different</p>
+        <ul class="signal-list">
+          <li>Graph relationships + vectors + keyword recall</li>
+          <li>Namespaces and projects for safer memory isolation</li>
+          <li>Promotion, review, hygiene, and retention workflows</li>
+          <li>Operator endpoints for metrics, alerts, bundles, and automation</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section-grid">
+      {% for feature in features %}
+      <article class="feature-card">
+        <h2>{{ feature.title }}</h2>
+        <p>{{ feature.body }}</p>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="two-column">
+      <article class="content-panel">
+        <p class="section-kicker">Ideal buyers and internal adopters</p>
+        <h2>Use it when prompts alone are starting to buckle.</h2>
+        <ul class="signal-list">
+          {% for use_case in use_cases %}
+          <li>{{ use_case }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="content-panel">
+        <p class="section-kicker">Quick start</p>
+        <h2>Get from clone to running service fast.</h2>
+        <ol class="steps-list">
+          {% for step in quickstart_steps %}
+          <li>{{ step }}</li>
+          {% endfor %}
+        </ol>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
