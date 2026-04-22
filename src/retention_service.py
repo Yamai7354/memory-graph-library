@@ -106,8 +106,9 @@ def _count_retention_candidates(
         status_filter = 'AND n.status IN ["approved", "rejected"]'
 
     query = f"""
-    MATCH (n:{label})
-    WHERE n.namespace = $namespace
+    MATCH (n)
+    WHERE $label IN labels(n)
+      AND n.namespace = $namespace
       AND (
         $project_id IS NULL
         OR n.project_id IS NULL
@@ -122,6 +123,7 @@ def _count_retention_candidates(
     """
     records, _, _ = neo4j_client.execute_query(
         query,
+        label=label,
         namespace=namespace,
         project_id=project_id,
         max_age_days=max_age_days,
@@ -144,8 +146,9 @@ def _apply_retention_rule(
 
     if action == "archive":
         query = f"""
-        MATCH (n:{label})
-        WHERE n.namespace = $namespace
+        MATCH (n)
+        WHERE $label IN labels(n)
+          AND n.namespace = $namespace
           AND (
             $project_id IS NULL
             OR n.project_id IS NULL
@@ -163,6 +166,7 @@ def _apply_retention_rule(
         """
         records, _, _ = neo4j_client.execute_query(
             query,
+            label=label,
             namespace=namespace,
             project_id=project_id,
             max_age_days=max_age_days,
@@ -172,8 +176,9 @@ def _apply_retention_rule(
 
     if action == "delete":
         query = f"""
-        MATCH (n:{label})
-        WHERE n.namespace = $namespace
+        MATCH (n)
+        WHERE $label IN labels(n)
+          AND n.namespace = $namespace
           AND (
             $project_id IS NULL
             OR n.project_id IS NULL
@@ -189,6 +194,7 @@ def _apply_retention_rule(
         """
         records, _, _ = neo4j_client.execute_query(
             query,
+            label=label,
             namespace=namespace,
             project_id=project_id,
             max_age_days=max_age_days,
