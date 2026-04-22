@@ -88,13 +88,15 @@ def import_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
             if not namespace or not node_id:
                 raise ValueError("Bundle node is missing namespace or id")
 
-            safe_labels = ":".join(_validate_name(label) for label in labels)
-            query = f"""
-            MERGE (n:{safe_labels} {{namespace: $namespace, id: $node_id}})
-            SET n += $props
+            # Use APOC to safely handle dynamic labels
+            query = """
+            CALL apoc.merge.node($labels, {namespace: $namespace, id: $node_id}, $props, $props)
+            YIELD node
+            RETURN count(node) AS c
             """
             session.run(
                 query,
+                labels=labels,
                 namespace=namespace,
                 node_id=node_id,
                 props=props,
@@ -102,18 +104,20 @@ def import_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
             imported_nodes += 1
 
         for rel in bundle.get("relationships", []):
-            rel_type = _validate_name(rel["type"])
+            rel_type = rel["type"]
             start_namespace = rel["start_namespace"]
             start_id = rel["start_id"]
             end_namespace = rel["end_namespace"]
             end_id = rel["end_id"]
             props = dict(rel["props"])
 
-            query = f"""
-            MATCH (a {{namespace: $start_namespace, id: $start_id}})
-            MATCH (b {{namespace: $end_namespace, id: $end_id}})
-            MERGE (a)-[r:{rel_type}]->(b)
-            SET r += $props
+            # Use APOC to safely handle dynamic relationship types
+            query = """
+            MATCH (a {namespace: $start_namespace, id: $start_id})
+            MATCH (b {namespace: $end_namespace, id: $end_id})
+            CALL apoc.merge.relationship(a, $rel_type, {}, $props, b, $props)
+            YIELD rel
+            RETURN count(rel) AS c
             """
             session.run(
                 query,
@@ -121,6 +125,7 @@ def import_bundle(bundle: Dict[str, Any]) -> Dict[str, Any]:
                 start_id=start_id,
                 end_namespace=end_namespace,
                 end_id=end_id,
+                rel_type=rel_type,
                 props=props,
             ).consume()
             imported_relationships += 1
